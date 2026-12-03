@@ -1,0 +1,1693 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Wesleyan Scripture Study &amp; Annotation Studio</title>
+
+    <!-- Mobile Home Screen / PWA Meta Tags -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Scripture Study">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="theme-color" content="#F7F1E5" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#120F0C" media="(prefers-color-scheme: dark)">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cdefs%3E%3ClinearGradient id='bg' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23A82020'/%3E%3Cstop offset='100%25' stop-color='%236B1111'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='100' height='100' rx='22' fill='url(%23bg)'/%3E%3Cpath d='M22 28c10-4 20-3 28 3 8-6 18-7 28-3v44c-10-4-20-3-28 3-8-6-18-7-28-3V28z' fill='%23FDFBF7'/%3E%3Cpath d='M50 31v44' stroke='%239B1C1C' stroke-width='3' stroke-linecap='round'/%3E%3Cpath d='M65 22l12 12-18 18-12-12 18-18z' fill='%23FCD34D'/%3E%3C/svg%3E">
+
+    <!-- Tailwind CSS via CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Cinzel & Crimson Pro -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Crimson+Pro:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600&display=swap" rel="stylesheet">
+
+    <!-- Firebase SDK (Optional Cross-Device Sync with your Wesleyan Office project) -->
+    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        display: ['Cinzel', 'Georgia', 'serif'],
+                        serif: ['"Crimson Pro"', 'Georgia', 'serif'],
+                    },
+                    colors: {
+                        parchment: {
+                            50: '#FDFBF7',
+                            100: '#F7F1E5',
+                            200: '#EFE3CE',
+                            300: '#E2CEAE',
+                            800: '#2A231D',
+                            900: '#1C1713',
+                            950: '#120F0C',
+                        },
+                        rubric: {
+                            light: '#9B1C1C',
+                            dark: '#F87171',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            transition: background-color 0.3s ease, color 0.3s ease;
+        }
+        .scripture-body {
+            font-size: var(--study-font-size, 1.25rem);
+            line-height: 1.85;
+        }
+        .highlight-amber {
+            background-color: rgba(251, 191, 36, 0.34);
+            border-bottom: 2px solid #D97706;
+            border-radius: 0.2rem;
+            padding: 0.05em 0.12em;
+            cursor: pointer;
+        }
+        .dark .highlight-amber {
+            background-color: rgba(245, 158, 11, 0.28);
+            border-bottom-color: #FBBF24;
+        }
+        .highlight-crimson {
+            background-color: rgba(155, 28, 28, 0.16);
+            border-bottom: 2px solid #9B1C1C;
+            border-radius: 0.2rem;
+            padding: 0.05em 0.12em;
+            cursor: pointer;
+        }
+        .dark .highlight-crimson {
+            background-color: rgba(248, 113, 113, 0.22);
+            border-bottom-color: #F87171;
+        }
+        .highlight-emerald {
+            background-color: rgba(16, 185, 129, 0.2);
+            border-bottom: 2px solid #059669;
+            border-radius: 0.2rem;
+            padding: 0.05em 0.12em;
+            cursor: pointer;
+        }
+        .dark .highlight-emerald {
+            background-color: rgba(52, 211, 153, 0.2);
+            border-bottom-color: #34D399;
+        }
+        .highlight-sky {
+            background-color: rgba(14, 165, 233, 0.2);
+            border-bottom: 2px solid #0284C7;
+            border-radius: 0.2rem;
+            padding: 0.05em 0.12em;
+            cursor: pointer;
+        }
+        .dark .highlight-sky {
+            background-color: rgba(56, 189, 248, 0.2);
+            border-bottom-color: #38BDF8;
+        }
+        /* Rendered Markdown / Rich Text styling inside notes */
+        .rich-note h3 {
+            font-family: 'Cinzel', serif;
+            font-weight: 700;
+            font-size: 1.05rem;
+            margin-top: 0.5rem;
+            margin-bottom: 0.25rem;
+        }
+        .rich-note blockquote {
+            border-left: 3px solid #9B1C1C;
+            padding-left: 0.75rem;
+            font-style: italic;
+            opacity: 0.9;
+            margin: 0.4rem 0;
+        }
+        .dark .rich-note blockquote {
+            border-left-color: #F87171;
+        }
+        .rich-note ul {
+            list-style-type: disc;
+            padding-left: 1.35rem;
+            margin: 0.35rem 0;
+        }
+        .rich-note ol {
+            list-style-type: decimal;
+            padding-left: 1.35rem;
+            margin: 0.35rem 0;
+        }
+        .rich-note code {
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+            font-size: 0.85em;
+            padding: 0.1rem 0.3rem;
+            border-radius: 0.25rem;
+            background-color: rgba(120, 113, 108, 0.15);
+        }
+        @keyframes pulse-slow {
+            0%, 100% { opacity: 0.4; }
+            50% { opacity: 1; }
+        }
+        .loading-pulse {
+            animation: pulse-slow 1.6s infinite ease-in-out;
+        }
+    </style>
+</head>
+<body class="bg-parchment-100 text-stone-900 dark:bg-parchment-950 dark:text-parchment-100 font-serif min-h-screen flex flex-col selection:bg-amber-300/70 dark:selection:bg-amber-600/50">
+
+    <!-- Sticky Liturgical Study Header -->
+    <header class="sticky top-0 z-30 bg-parchment-50/95 dark:bg-parchment-900/95 backdrop-blur-md border-b border-parchment-300 dark:border-stone-800 shadow-sm">
+        <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-2.5">
+            <!-- Emblem & Title -->
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-red-800 to-red-950 border border-parchment-300/60 dark:border-red-400/30 shadow-sm flex items-center justify-center shrink-0" aria-hidden="true">
+                    <svg class="w-6 h-6" viewBox="0 0 100 100" fill="none">
+                        <path d="M20 26c11-4 22-3 30 3 8-6 19-7 30-3v46c-11-4-22-3-30 3-8-6-19-7-30-3V26z" fill="#FDFBF7"/>
+                        <path d="M50 29v46" stroke="#9B1C1C" stroke-width="3" stroke-linecap="round"/>
+                        <path d="M68 18l11 11-21 21-11-11 21-21z" fill="#FCD34D"/>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="font-display text-base sm:text-lg font-bold tracking-wide text-stone-900 dark:text-parchment-50 leading-tight">
+                        Scripture Study Studio
+                    </h1>
+                    <p id="header-note-count" class="text-xs text-stone-600 dark:text-stone-400">0 Study Notes Saved</p>
+                </div>
+            </div>
+
+            <!-- Controls -->
+            <div class="flex items-center gap-1.5 sm:gap-2">
+                <!-- View Switcher: Passage Study vs All Notes Archive -->
+                <div class="flex rounded-lg border border-parchment-300 dark:border-stone-700 bg-parchment-100 dark:bg-parchment-800 p-0.5">
+                    <button id="nav-study-btn" onclick="switchView('study')"
+                        class="px-2.5 py-1 rounded-md text-xs font-display font-semibold transition bg-red-900 text-parchment-50 dark:bg-red-800">
+                        Passage Study
+                    </button>
+                    <button id="nav-notebook-btn" onclick="switchView('notebook')"
+                        class="px-2.5 py-1 rounded-md text-xs font-display font-semibold transition text-stone-700 dark:text-stone-300 hover:text-stone-900">
+                        Notebook (<span id="nav-note-badge">0</span>)
+                    </button>
+                </div>
+
+                <select id="translation-select" onchange="changeTranslation(this.value)" aria-label="Bible Translation"
+                    class="px-2 py-1.5 rounded-lg border border-parchment-300 dark:border-stone-700 bg-parchment-100 dark:bg-parchment-800 text-xs sm:text-sm font-display font-semibold text-stone-800 dark:text-parchment-100 focus:outline-none focus:ring-2 focus:ring-red-900/40 cursor-pointer">
+                    <option value="esv">ESV</option>
+                    <option value="kjv">KJV</option>
+                    <option value="web">WEB</option>
+                    <option value="asv">ASV</option>
+                    <option value="oeb-us">OEB</option>
+                </select>
+
+                <!-- Optional Firebase Sync -->
+                <button id="cloud-sync-btn" onclick="handleCloudSyncClick()" title="Sync Study Notes Across Devices"
+                    class="px-2.5 py-1.5 rounded-lg border border-parchment-300 dark:border-stone-700 bg-parchment-100 dark:bg-parchment-800 hover:bg-parchment-200 dark:hover:bg-stone-700 text-stone-700 dark:text-parchment-200 transition text-xs font-display font-semibold inline-flex items-center gap-1.5">
+                    <span id="cloud-sync-dot" class="w-2 h-2 rounded-full bg-stone-400"></span>
+                    <span id="cloud-sync-label">Sign In</span>
+                </button>
+
+                <div class="hidden sm:flex items-center rounded-lg border border-parchment-300 dark:border-stone-700 bg-parchment-100 dark:bg-parchment-800 overflow-hidden">
+                    <button onclick="adjustFontSize(-0.1)" aria-label="Decrease text size"
+                        class="px-2 py-1.5 text-xs font-semibold hover:bg-parchment-200 dark:hover:bg-stone-700 transition">A-</button>
+                    <span class="w-px h-4 bg-parchment-300 dark:bg-stone-700"></span>
+                    <button onclick="adjustFontSize(0.1)" aria-label="Increase text size"
+                        class="px-2 py-1.5 text-xs font-semibold hover:bg-parchment-200 dark:hover:bg-stone-700 transition">A+</button>
+                </div>
+
+                <button onclick="toggleTheme()" aria-label="Toggle Day or Night Mode"
+                    class="p-2 rounded-lg border border-parchment-300 dark:border-stone-700 bg-parchment-100 dark:bg-parchment-800 hover:bg-parchment-200 dark:hover:bg-stone-700 transition">
+                    <svg class="w-4 h-4 hidden dark:block text-amber-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/>
+                    </svg>
+                    <svg class="w-4 h-4 block dark:hidden text-stone-700" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/>
+                    </svg>
+                </button>
+            </div>
+        </div>
+
+        <!-- Passage Lookup Bar -->
+        <div class="max-w-6xl mx-auto px-4 pb-3 space-y-2">
+            <form onsubmit="handlePassageSubmit(event)" class="flex items-center gap-2">
+                <input id="passage-input" type="text" placeholder="Enter Scripture passage to study (e.g., Romans 8:1-17, John 15:1-11, Psalm 23)..."
+                    class="flex-1 rounded-xl bg-parchment-100 dark:bg-parchment-800 border border-parchment-300 dark:border-stone-700 px-3.5 py-2 text-sm text-stone-900 dark:text-parchment-100 placeholder-stone-500 focus:outline-none focus:ring-2 focus:ring-red-900/40">
+                <button type="submit"
+                    class="px-4 py-2 rounded-xl bg-red-900 text-parchment-50 dark:bg-red-800 hover:opacity-90 font-display text-xs uppercase tracking-wider font-semibold transition shrink-0">
+                    Open Passage
+                </button>
+            </form>
+            <!-- Quick Recent / Suggested Passages -->
+            <div id="recent-passages-bar" class="flex items-center gap-1.5 overflow-x-auto pb-0.5 text-xs"></div>
+        </div>
+    </header>
+
+    <!-- Floating Selection Action Popover (Appears when user highlights text in passage) -->
+    <div id="selection-toolbar" class="fixed z-40 hidden items-center gap-1.5 px-3 py-2 rounded-xl bg-stone-900 dark:bg-parchment-100 text-parchment-50 dark:text-stone-900 shadow-xl border border-stone-700 dark:border-parchment-300 transition-all">
+        <span class="text-[11px] font-display uppercase tracking-wider opacity-80 mr-1">Highlight:</span>
+        <button onclick="applySelectionToEditor('amber')" title="Amber Highlight + Note" class="w-5 h-5 rounded-full bg-amber-400 border border-white/60 hover:scale-110 transition"></button>
+        <button onclick="applySelectionToEditor('crimson')" title="Crimson Highlight + Note" class="w-5 h-5 rounded-full bg-red-500 border border-white/60 hover:scale-110 transition"></button>
+        <button onclick="applySelectionToEditor('emerald')" title="Emerald Highlight + Note" class="w-5 h-5 rounded-full bg-emerald-400 border border-white/60 hover:scale-110 transition"></button>
+        <button onclick="applySelectionToEditor('sky')" title="Sapphire Highlight + Note" class="w-5 h-5 rounded-full bg-sky-400 border border-white/60 hover:scale-110 transition"></button>
+        <span class="w-px h-4 bg-stone-600 dark:bg-stone-300 mx-1"></span>
+        <button onclick="applySelectionToEditor('amber')" class="text-xs font-display font-bold px-2 py-0.5 rounded bg-red-800 text-white dark:bg-red-900">
+            + Annotate Selection
+        </button>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast-banner" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none">
+        <div class="bg-stone-900 dark:bg-parchment-100 text-parchment-50 dark:text-stone-900 px-4 py-2.5 rounded-xl shadow-lg border border-stone-700 dark:border-parchment-300 text-sm font-medium flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-red-500"></span>
+            <span id="toast-message">Notification</span>
+        </div>
+    </div>
+
+    <!-- ======================================================================== -->
+    <!-- VIEW 1: SPLIT-PANE SCRIPTURE PASSAGE & RICH ANNOTATION STUDIO            -->
+    <!-- ======================================================================== -->
+    <main id="study-view" class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+        <!-- LEFT COLUMN: SCRIPTURE TEXT & INTERACTIVE HIGHLIGHTS (7 cols) -->
+        <section class="lg:col-span-7 bg-parchment-50 dark:bg-parchment-900 rounded-2xl shadow-md border border-parchment-300 dark:border-stone-800 p-5 sm:p-8 space-y-5">
+            <div class="flex flex-wrap items-start justify-between gap-3 border-b border-parchment-300 dark:border-stone-800 pb-4">
+                <div>
+                    <p class="font-display text-xs uppercase tracking-[0.18em] text-rubric-light dark:text-rubric-dark font-bold">
+                        Scripture Text &bull; <span id="active-translation-label">ESV</span>
+                    </p>
+                    <h2 id="active-passage-heading" class="font-display text-2xl sm:text-3xl font-bold text-stone-900 dark:text-parchment-50 mt-0.5">
+                        Romans 8:1-17
+                    </h2>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button onclick="captureCurrentSelectionMobile()"
+                        class="px-3 py-1.5 rounded-xl border border-amber-700/40 bg-amber-500/10 hover:bg-amber-500/20 text-amber-900 dark:text-amber-300 text-xs font-display font-semibold transition flex items-center gap-1.5">
+                        <span>&#9998; Annotate Selected Text</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="p-3 rounded-xl bg-parchment-100/80 dark:bg-parchment-800/50 border border-parchment-300/80 dark:border-stone-700/80 text-xs text-stone-600 dark:text-stone-400 flex items-center justify-between gap-2">
+                <span><strong>Tip:</strong> Highlight any phrase or verse in the passage below to anchor a note to it, or write a general passage note on the right.</span>
+            </div>
+
+            <!-- Interactive Scripture Container -->
+            <div id="scripture-container" onmouseup="handleTextSelection()" ontouchend="handleTextSelection()"
+                class="scripture-body text-stone-900 dark:text-parchment-100 select-text space-y-3">
+                <p class="italic text-stone-500 loading-pulse">Loading passage...</p>
+            </div>
+        </section>
+
+        <!-- RIGHT COLUMN: RICH NOTE COMPOSER & SAVED PASSAGE NOTES (5 cols) -->
+        <aside class="lg:col-span-5 space-y-6">
+
+            <!-- Note Composer Card -->
+            <div id="composer-card" class="bg-parchment-50 dark:bg-parchment-900 rounded-2xl shadow-md border border-parchment-300 dark:border-stone-800 p-5 space-y-4">
+                <div class="flex items-center justify-between border-b border-parchment-300 dark:border-stone-800 pb-3">
+                    <div>
+                        <h3 id="composer-title" class="font-display text-base font-bold text-rubric-light dark:text-rubric-dark">
+                            New Study Note
+                        </h3>
+                        <p id="composer-subtitle" class="text-xs text-stone-500 dark:text-stone-400">
+                            General note on <span id="composer-ref-label">Romans 8:1-17</span>
+                        </p>
+                    </div>
+                    <button id="cancel-edit-btn" onclick="resetComposer()" class="hidden text-xs px-2.5 py-1 rounded-lg border border-parchment-300 dark:border-stone-700 hover:bg-parchment-200 dark:hover:bg-stone-800">
+                        Cancel
+                    </button>
+                </div>
+
+                <!-- Anchored Highlight Excerpt Box (Shown when a verse/phrase is highlighted) -->
+                <div id="anchored-quote-box" class="hidden p-3 rounded-xl bg-amber-500/10 border border-amber-700/30 space-y-2">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-[11px] font-display uppercase tracking-wider font-bold text-amber-900 dark:text-amber-300">
+                            Highlighted Excerpt
+                        </span>
+                        <div class="flex items-center gap-1.5">
+                            <!-- Highlight Color Picker -->
+                            <button type="button" onclick="setHighlightColor('amber')" class="w-4 h-4 rounded-full bg-amber-400 ring-2 ring-offset-1 ring-stone-400" id="color-btn-amber" title="Amber"></button>
+                            <button type="button" onclick="setHighlightColor('crimson')" class="w-4 h-4 rounded-full bg-red-500" id="color-btn-crimson" title="Crimson"></button>
+                            <button type="button" onclick="setHighlightColor('emerald')" class="w-4 h-4 rounded-full bg-emerald-500" id="color-btn-emerald" title="Emerald"></button>
+                            <button type="button" onclick="setHighlightColor('sky')" class="w-4 h-4 rounded-full bg-sky-500" id="color-btn-sky" title="Sapphire"></button>
+                            <button type="button" onclick="clearAnchoredQuote()" class="ml-1 text-xs text-stone-500 hover:text-red-700 font-bold" title="Convert to General Note">&times;</button>
+                        </div>
+                    </div>
+                    <blockquote id="anchored-quote-text" class="text-sm italic text-stone-800 dark:text-parchment-100 border-l-2 border-amber-600 pl-2.5"></blockquote>
+                </div>
+
+                <!-- Rich Text / Markdown Formatting Toolbar -->
+                <div class="space-y-1.5">
+                    <div class="flex flex-wrap items-center justify-between gap-1 p-1.5 rounded-t-xl bg-parchment-200/80 dark:bg-parchment-800 border border-b-0 border-parchment-300 dark:border-stone-700">
+                        <div class="flex items-center gap-1">
+                            <button type="button" onclick="insertMarkdown('**', '**')" title="Bold"
+                                class="px-2 py-1 rounded hover:bg-parchment-50 dark:hover:bg-stone-700 text-xs font-bold">B</button>
+                            <button type="button" onclick="insertMarkdown('*', '*')" title="Italic"
+                                class="px-2 py-1 rounded hover:bg-parchment-50 dark:hover:bg-stone-700 text-xs italic font-serif">I</button>
+                            <button type="button" onclick="insertMarkdown('### ', '')" title="Section Heading"
+                                class="px-2 py-1 rounded hover:bg-parchment-50 dark:hover:bg-stone-700 text-xs font-display font-bold">H3</button>
+                            <button type="button" onclick="insertMarkdown('> ', '')" title="Quote / Cross-Reference"
+                                class="px-2 py-1 rounded hover:bg-parchment-50 dark:hover:bg-stone-700 text-xs font-semibold">&ldquo;Quote</button>
+                            <button type="button" onclick="insertMarkdown('- ', '')" title="Bullet List"
+                                class="px-2 py-1 rounded hover:bg-parchment-50 dark:hover:bg-stone-700 text-xs font-semibold">&bull; List</button>
+                        </div>
+                        <button type="button" id="preview-toggle-btn" onclick="toggleNotePreview()"
+                            class="px-2.5 py-1 rounded text-[11px] font-display uppercase tracking-wider font-semibold bg-parchment-50 dark:bg-parchment-900 border border-parchment-300 dark:border-stone-600 text-stone-700 dark:text-stone-300">
+                            Preview
+                        </button>
+                    </div>
+
+                    <textarea id="note-editor" rows="5"
+                        placeholder="Write your observations, cross-references, word studies, or prayerful reflections using **bold**, *italics*, > quotes, or - bullet points..."
+                        class="w-full rounded-b-xl bg-parchment-100 dark:bg-parchment-800/80 border border-parchment-300 dark:border-stone-700 p-3 text-base text-stone-900 dark:text-parchment-100 placeholder-stone-400 focus:outline-none focus:ring-2 focus:ring-red-900/40"></textarea>
+
+                    <div id="note-preview-pane" class="hidden w-full min-h-[132px] rounded-b-xl bg-parchment-100/60 dark:bg-parchment-800/50 border border-parchment-300 dark:border-stone-700 p-3.5 text-base rich-note"></div>
+                </div>
+
+                <!-- Tagging Section + AI Tag Suggester -->
+                <div class="space-y-2.5 pt-1">
+                    <div class="flex items-center justify-between gap-2">
+                        <label class="font-display text-xs uppercase tracking-wider font-bold text-stone-700 dark:text-stone-300">
+                            Study Tags (<span id="selected-tag-count">0</span>)
+                        </label>
+                        <button type="button" id="ai-tag-btn" onclick="suggestTagsWithAI()"
+                            class="px-2.5 py-1 rounded-lg bg-gradient-to-r from-red-900 to-amber-800 text-parchment-50 text-[11px] font-display uppercase tracking-wider font-semibold hover:opacity-95 transition flex items-center gap-1.5 shadow-sm">
+                            <span>&#10024; AI Suggest Tags</span>
+                        </button>
+                    </div>
+
+                    <!-- Selected Tags Display -->
+                    <div id="selected-tags-container" class="flex flex-wrap gap-1.5 min-h-[26px]"></div>
+
+                    <!-- Custom Tag Input -->
+                    <div class="flex items-center gap-1.5">
+                        <input id="custom-tag-input" type="text" onkeydown="if(event.key==='Enter'){event.preventDefault();addCustomTag();}"
+                            placeholder="Add custom tag..."
+                            class="flex-1 rounded-lg bg-parchment-100 dark:bg-parchment-800 border border-parchment-300 dark:border-stone-700 px-2.5 py-1.5 text-xs text-stone-900 dark:text-parchment-100 focus:outline-none focus:ring-2 focus:ring-red-900/40">
+                        <button type="button" onclick="addCustomTag()"
+                            class="px-2.5 py-1.5 rounded-lg border border-parchment-300 dark:border-stone-700 bg-parchment-100 dark:bg-parchment-800 hover:bg-parchment-200 dark:hover:bg-stone-700 text-xs font-display font-semibold">
+                            + Tag
+                        </button>
+                    </div>
+
+                    <!-- 22 Curated Theological & Study Tag Suggestions Drawer -->
+                    <details class="group pt-1" open>
+                        <summary class="cursor-pointer text-[11px] font-display uppercase tracking-wider text-stone-500 dark:text-stone-400 hover:text-rubric-light select-none">
+                            Suggested Study Tags (22 Presets)
+                        </summary>
+                        <div id="preset-tags-pool" class="flex flex-wrap gap-1.5 pt-2"></div>
+                    </details>
+                </div>
+
+                <!-- Source & Citation Library Section -->
+                <div class="space-y-2.5 pt-2 border-t border-parchment-300/80 dark:border-stone-800">
+                    <div class="flex items-center justify-between gap-2">
+                        <label class="font-display text-xs uppercase tracking-wider font-bold text-stone-700 dark:text-stone-300">
+                            Sources &amp; References (<span id="selected-source-count">0</span>)
+                        </label>
+                        <span class="text-[11px] italic text-stone-500 dark:text-stone-400">Saved to Library</span>
+                    </div>
+
+                    <!-- Attached Sources Chips -->
+                    <div id="selected-sources-container" class="flex flex-wrap gap-1.5 min-h-[24px]"></div>
+
+                    <!-- Add New Source Form -->
+                    <div class="p-2.5 rounded-xl bg-parchment-100/90 dark:bg-parchment-800/70 border border-parchment-300 dark:border-stone-700 space-y-2">
+                        <div class="flex flex-col sm:flex-row gap-1.5">
+                            <select id="source-type-select" aria-label="Source Type"
+                                class="sm:w-36 rounded-lg bg-parchment-50 dark:bg-parchment-900 border border-parchment-300 dark:border-stone-700 px-2 py-1.5 text-xs font-display font-semibold text-stone-800 dark:text-parchment-100 focus:outline-none focus:ring-2 focus:ring-red-900/40">
+                                <option value="Book">Book</option>
+                                <option value="Website">Website</option>
+                                <option value="Video">Video</option>
+                                <option value="Conversation">Conversation</option>
+                                <option value="Journal">Journal</option>
+                                <option value="Sermon / Podcast">Sermon / Podcast</option>
+                                <option value="Commentary">Commentary</option>
+                            </select>
+                            <input id="source-title-input" type="text" onkeydown="if(event.key==='Enter'){event.preventDefault();addSourceToNote();}"
+                                placeholder="Source title, author, or person..."
+                                class="flex-1 rounded-lg bg-parchment-50 dark:bg-parchment-900 border border-parchment-300 dark:border-stone-700 px-2.5 py-1.5 text-xs text-stone-900 dark:text-parchment-100 focus:outline-none focus:ring-2 focus:ring-red-900/40">
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            <input id="source-detail-input" type="text" onkeydown="if(event.key==='Enter'){event.preventDefault();addSourceToNote();}"
+                                placeholder="Optional URL, page #, or date..."
+                                class="flex-1 rounded-lg bg-parchment-50 dark:bg-parchment-900 border border-parchment-300 dark:border-stone-700 px-2.5 py-1.5 text-xs text-stone-900 dark:text-parchment-100 focus:outline-none focus:ring-2 focus:ring-red-900/40">
+                            <button type="button" onclick="addSourceToNote()"
+                                class="px-3 py-1.5 rounded-lg bg-stone-800 dark:bg-stone-700 text-parchment-50 hover:opacity-90 text-xs font-display font-semibold shrink-0 transition">
+                                + Attach Source
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Saved Source Library Drawer -->
+                    <details class="group pt-0.5">
+                        <summary class="cursor-pointer text-[11px] font-display uppercase tracking-wider text-stone-500 dark:text-stone-400 hover:text-rubric-light select-none">
+                            My Source Library (<span id="source-library-count">0</span> Saved)
+                        </summary>
+                        <div id="source-library-pool" class="flex flex-wrap gap-1.5 pt-2"></div>
+                    </details>
+                </div>
+
+                <!-- Save Note Button -->
+                <div class="pt-2">
+                    <button type="button" onclick="saveStudyNote()"
+                        class="w-full py-2.5 px-4 rounded-xl bg-red-900 text-parchment-50 dark:bg-red-800 hover:opacity-95 font-display text-xs uppercase tracking-wider font-bold shadow-sm transition">
+                        Save Study Note
+                    </button>
+                </div>
+            </div>
+
+            <!-- Notes Attached to Current Passage -->
+            <div class="bg-parchment-50 dark:bg-parchment-900 rounded-2xl shadow-md border border-parchment-300 dark:border-stone-800 p-5 space-y-3">
+                <div class="flex items-center justify-between border-b border-parchment-300 dark:border-stone-800 pb-2.5">
+                    <h3 class="font-display text-sm uppercase tracking-wider font-bold text-rubric-light dark:text-rubric-dark">
+                        Notes for <span id="passage-notes-heading">Romans 8:1-17</span>
+                    </h3>
+                    <span id="passage-notes-count" class="text-xs font-mono px-2 py-0.5 rounded bg-parchment-200 dark:bg-parchment-800">0</span>
+                </div>
+                <div id="passage-notes-list" class="space-y-3"></div>
+            </div>
+        </aside>
+    </main>
+
+    <!-- ======================================================================== -->
+    <!-- VIEW 2: FULL STUDY NOTEBOOK & TAG EXPLORER                               -->
+    <!-- ======================================================================== -->
+    <main id="notebook-view" class="hidden flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
+        <section class="bg-parchment-50 dark:bg-parchment-900 rounded-2xl shadow-md border border-parchment-300 dark:border-stone-800 p-5 sm:p-8 space-y-5">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-parchment-300 dark:border-stone-800 pb-4">
+                <div>
+                    <h2 class="font-display text-2xl font-bold text-stone-900 dark:text-parchment-50">Personal Study Notebook</h2>
+                    <p class="text-sm italic text-stone-600 dark:text-stone-400">Search and filter all your highlighted verses, reflections, and tags across Scripture.</p>
+                </div>
+                <input id="notebook-search-input" type="text" oninput="renderNotebook()" placeholder="Search notes, verses, or tags..."
+                    class="sm:w-72 rounded-xl bg-parchment-100 dark:bg-parchment-800 border border-parchment-300 dark:border-stone-700 px-3.5 py-2 text-sm text-stone-900 dark:text-parchment-100 focus:outline-none focus:ring-2 focus:ring-red-900/40">
+            </div>
+
+            <!-- Active Tag Filter Bar -->
+            <div id="notebook-tag-filters" class="flex flex-wrap gap-1.5"></div>
+
+            <!-- All Filtered Study Notes -->
+            <div id="notebook-notes-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+        </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="max-w-6xl w-full mx-auto px-4 py-6 text-center text-xs sm:text-sm text-stone-600 dark:text-stone-400 border-t border-parchment-300/70 dark:border-stone-800">
+        <p class="font-display tracking-wide text-stone-800 dark:text-parchment-200 mb-1">
+            Wesleyan Scripture Study &amp; Annotation Studio
+        </p>
+        <p>Scripture loaded via <code id="footer-api-source" class="text-xs">api.esv.org</code> (<span id="footer-translation">ESV</span>).</p>
+    </footer>
+
+    <script>
+        // ============================================================================
+        // 1. CONFIGURATION, 22 PRESET STUDY TAGS & APPLICATION STATE
+        // ============================================================================
+        const DEFAULT_ESV_TOKEN = '9126347c02671f424e9d59b15547184cbbf33ce7';
+
+        // Optional Firebase Cloud Sync (shares your wesleyan-office project)
+        const FIREBASE_CONFIG = {
+            apiKey: "AIzaSyCOs1Axk70VO3T2I2CFxNK5tMRowdtSnHU",
+            authDomain: "wesleyan-office.firebaseapp.com",
+            projectId: "wesleyan-office",
+            storageBucket: "wesleyan-office.firebasestorage.app",
+            messagingSenderId: "713991130860",
+            appId: "1:713991130860:web:b83f6247f5d0921a40dfc9"
+        };
+
+        // 22 Curated Theological, Wesleyan & Inductive Study Tags
+        const PRESET_TAGS = [
+            'Grace',
+            'Justification',
+            'Sanctification',
+            'Holiness of Heart',
+            'Covenant',
+            'Christology',
+            'Holy Spirit',
+            'Trinity',
+            'Kingdom of God',
+            'Redemption',
+            'Faith & Trust',
+            'Prayer',
+            'Worship & Praise',
+            'Discipleship',
+            'Love & Mercy',
+            'Wisdom',
+            'Suffering & Hope',
+            'Promise',
+            'Command / Obedience',
+            'Word Study',
+            'Historical Context',
+            'Cross-Reference'
+        ];
+
+        const SUGGESTED_PASSAGES = [
+            'Romans 8:1-17',
+            'John 15:1-11',
+            'Psalm 23:1-6',
+            'Ephesians 2:1-10',
+            'Philippians 2:1-11',
+            'Galatians 5:16-26',
+            '1 John 4:7-21'
+        ];
+
+        let state = {
+            view: 'study',
+            activeRef: localStorage.getItem('study_active_ref') || 'Romans 8:1-17',
+            translation: localStorage.getItem('wesley_translation') || 'esv',
+            esvToken: localStorage.getItem('wesley_esv_token') || DEFAULT_ESV_TOKEN,
+            fontSize: parseFloat(localStorage.getItem('study_font_size')) || 1.25,
+            recentPassages: JSON.parse(localStorage.getItem('study_recent_passages') || JSON.stringify(SUGGESTED_PASSAGES)),
+            notes: JSON.parse(localStorage.getItem('study_notes') || '[]'),
+            sourceLibrary: JSON.parse(localStorage.getItem('study_source_library') || '[]'),
+            passageCache: {},
+
+            // Composer State
+            editingNoteId: null,
+            selectedExcerpt: '',
+            highlightColor: 'amber',
+            selectedTags: [],
+            selectedSources: [],
+            isPreviewMode: false,
+
+            // Notebook Filter State
+            notebookTagFilter: 'ALL'
+        };
+
+        let firebaseAuth = null;
+        let firebaseDb = null;
+        let currentCloudUser = null;
+        let unsubscribeCloudSync = null;
+        let isApplyingRemote = false;
+
+        // ============================================================================
+        // 2. INITIALIZATION & THEME / CLOUD SYNC
+        // ============================================================================
+        function initApp() {
+            if (localStorage.getItem('wesley_theme') === 'dark' || localStorage.getItem('study_theme') === 'dark') {
+                document.documentElement.classList.add('dark');
+            }
+            document.documentElement.style.setProperty('--study-font-size', `${state.fontSize}rem`);
+
+            const transSelect = document.getElementById('translation-select');
+            if (transSelect) transSelect.value = state.translation;
+            updateFooterLabels();
+
+            initFirebaseSync();
+            renderRecentPassagesBar();
+            renderPresetTagsPool();
+            renderSelectedTags();
+            renderSelectedSources();
+            renderSourceLibraryPool();
+            updateNoteCounts();
+            loadPassage(state.activeRef);
+        }
+
+        function initFirebaseSync() {
+            try {
+                if (typeof firebase === 'undefined') return;
+                if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
+                firebaseAuth = firebase.auth();
+                firebaseDb = firebase.firestore();
+
+                firebaseAuth.getRedirectResult().catch(() => {});
+                firebaseAuth.onAuthStateChanged(user => {
+                    currentCloudUser = user;
+                    updateCloudSyncUI(false);
+                    if (user) {
+                        attachStudyCloudListener(user.uid);
+                    } else if (unsubscribeCloudSync) {
+                        unsubscribeCloudSync();
+                        unsubscribeCloudSync = null;
+                    }
+                });
+            } catch (e) {
+                console.warn('Firebase sync unavailable:', e);
+            }
+        }
+
+        function updateCloudSyncUI(syncing = false) {
+            const dot = document.getElementById('cloud-sync-dot');
+            const label = document.getElementById('cloud-sync-label');
+            if (!dot || !label) return;
+            if (currentCloudUser) {
+                const name = (currentCloudUser.displayName || currentCloudUser.email || 'Synced').split(' ')[0];
+                dot.className = syncing ? 'w-2 h-2 rounded-full bg-amber-400 animate-ping' : 'w-2 h-2 rounded-full bg-emerald-500';
+                label.textContent = syncing ? 'Syncing...' : name;
+            } else {
+                dot.className = 'w-2 h-2 rounded-full bg-stone-400';
+                label.textContent = 'Sign In';
+            }
+        }
+
+        async function handleCloudSyncClick() {
+            if (!firebaseAuth) {
+                showToast('Cloud sync requires an internet connection');
+                return;
+            }
+            if (currentCloudUser) {
+                await firebaseAuth.signOut();
+                showToast('Signed out of Cloud Sync');
+                return;
+            }
+            const provider = new firebase.auth.GoogleAuthProvider();
+            provider.setCustomParameters({ prompt: 'select_account' });
+            try {
+                await firebaseAuth.signInWithPopup(provider);
+                showToast('Signed in! Syncing study notes...');
+            } catch (err) {
+                if (err && (err.code === 'auth/popup-blocked' || err.code === 'auth/operation-not-supported-in-this-environment')) {
+                    await firebaseAuth.signInWithRedirect(provider);
+                } else if (err && err.code !== 'auth/popup-closed-by-user') {
+                    showToast(`Sign-in notice: ${err.code || 'Unable to sign in'}`);
+                }
+            }
+        }
+
+        function attachStudyCloudListener(uid) {
+            if (!firebaseDb) return;
+            if (unsubscribeCloudSync) unsubscribeCloudSync();
+            const docRef = firebaseDb.collection('users').doc(uid).collection('appData').doc('bibleStudyNotes');
+            let firstLoad = true;
+
+            unsubscribeCloudSync = docRef.onSnapshot(async snap => {
+                if (!snap.exists) {
+                    firstLoad = false;
+                    await pushStudyNotesToCloud();
+                    return;
+                }
+                const data = snap.data() || {};
+                isApplyingRemote = true;
+                try {
+                    if (Array.isArray(data.notes)) {
+                        if (firstLoad && state.notes.length > 0) {
+                            const map = new Map();
+                            [...data.notes, ...state.notes].forEach(n => { if (n && n.id) map.set(n.id, n); });
+                            state.notes = Array.from(map.values());
+                        } else {
+                            state.notes = data.notes;
+                        }
+                        localStorage.setItem('study_notes', JSON.stringify(state.notes));
+                    }
+                    if (Array.isArray(data.sourceLibrary)) {
+                        if (firstLoad && state.sourceLibrary.length > 0) {
+                            const srcMap = new Map();
+                            [...data.sourceLibrary, ...state.sourceLibrary].forEach(s => { if (s && s.id) srcMap.set(s.id, s); });
+                            state.sourceLibrary = Array.from(srcMap.values());
+                        } else {
+                            state.sourceLibrary = data.sourceLibrary;
+                        }
+                        localStorage.setItem('study_source_library', JSON.stringify(state.sourceLibrary));
+                    }
+                    firstLoad = false;
+                    updateNoteCounts();
+                    renderSourceLibraryPool();
+                    renderPassageWithHighlights();
+                    renderPassageNotesList();
+                    if (state.view === 'notebook') renderNotebook();
+                } finally {
+                    isApplyingRemote = false;
+                    updateCloudSyncUI(false);
+                }
+            }, err => {
+                console.warn('Study cloud listener error:', err);
+            });
+        }
+
+        async function pushStudyNotesToCloud() {
+            if (!firebaseDb || !currentCloudUser || isApplyingRemote) return;
+            try {
+                updateCloudSyncUI(true);
+                const docRef = firebaseDb.collection('users').doc(currentCloudUser.uid).collection('appData').doc('bibleStudyNotes');
+                await docRef.set({
+                    notes: state.notes,
+                    sourceLibrary: state.sourceLibrary,
+                    updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+                }, { merge: true });
+                updateCloudSyncUI(false);
+            } catch (e) {
+                updateCloudSyncUI(false);
+            }
+        }
+
+        // ============================================================================
+        // 3. PASSAGE FETCHING & HIGHLIGHT RENDERING
+        // ============================================================================
+        function handlePassageSubmit(e) {
+            e.preventDefault();
+            const input = document.getElementById('passage-input');
+            const ref = input ? input.value.trim() : '';
+            if (!ref) return;
+            input.value = '';
+            loadPassage(ref);
+        }
+
+        function renderRecentPassagesBar() {
+            const bar = document.getElementById('recent-passages-bar');
+            if (!bar) return;
+            bar.innerHTML = `<span class="font-display uppercase tracking-wider text-rubric-light dark:text-rubric-dark font-bold shrink-0 mr-1">Passages:</span>` +
+                state.recentPassages.map(ref => {
+                    const isActive = ref.toLowerCase() === state.activeRef.toLowerCase();
+                    const noteCount = state.notes.filter(n => n.ref.toLowerCase() === ref.toLowerCase()).length;
+                    return `
+                        <button onclick="loadPassage('${ref.replace(/'/g, "\\'")}')"
+                            class="px-2.5 py-1 rounded-lg font-display font-semibold shrink-0 border transition flex items-center gap-1 ${
+                                isActive
+                                    ? 'bg-red-900 text-parchment-50 border-red-900 dark:bg-red-800'
+                                    : 'bg-parchment-100 dark:bg-parchment-800 text-stone-700 dark:text-stone-300 border-parchment-300 dark:border-stone-700 hover:bg-parchment-200 dark:hover:bg-stone-700'
+                            }">
+                            <span>${escapeHtml(ref)}</span>
+                            ${noteCount > 0 ? `<span class="px-1.5 rounded-full text-[10px] ${isActive ? 'bg-white/20' : 'bg-red-900/15 text-rubric-light dark:text-rubric-dark'}">${noteCount}</span>` : ''}
+                        </button>
+                    `;
+                }).join('');
+        }
+
+        async function loadPassage(reference) {
+            state.activeRef = reference;
+            localStorage.setItem('study_active_ref', reference);
+
+            // Track in recent passages
+            state.recentPassages = [
+                reference,
+                ...state.recentPassages.filter(r => r.toLowerCase() !== reference.toLowerCase())
+            ].slice(0, 10);
+            localStorage.setItem('study_recent_passages', JSON.stringify(state.recentPassages));
+            renderRecentPassagesBar();
+
+            document.getElementById('active-passage-heading').textContent = reference;
+            document.getElementById('active-translation-label').textContent = state.translation.toUpperCase();
+            document.getElementById('composer-ref-label').textContent = reference;
+            document.getElementById('passage-notes-heading').textContent = reference;
+            resetComposer();
+
+            const container = document.getElementById('scripture-container');
+            container.innerHTML = `<p class="italic text-stone-500 loading-pulse">Fetching ${escapeHtml(reference)} (${state.translation.toUpperCase()})...</p>`;
+
+            const cacheKey = `${state.translation}:${reference}`;
+            if (!state.passageCache[cacheKey]) {
+                try {
+                    const encoded = encodeURIComponent(reference);
+                    let rawText = '';
+
+                    if (state.translation === 'esv') {
+                        const url = `https://api.esv.org/v3/passage/text/?q=${encoded}&include-headings=false&include-footnotes=false&include-verse-numbers=true&include-short-copyright=false&include-passage-references=false`;
+                        const res = await fetch(url, {
+                            headers: { 'Authorization': `Token ${state.esvToken}` }
+                        });
+                        if (!res.ok) throw new Error('ESV API error');
+                        const data = await res.json();
+                        if (data.passages && data.passages[0] && data.passages[0].trim()) {
+                            rawText = data.passages[0].trim();
+                        } else {
+                            throw new Error('Passage not found');
+                        }
+                    } else {
+                        const res = await fetch(`https://bible-api.com/${encoded}?translation=${state.translation}`);
+                        if (!res.ok) throw new Error('Bible API error');
+                        const data = await res.json();
+                        if (data.verses && data.verses.length > 0) {
+                            rawText = data.verses.map(v => `[${v.verse}] ${v.text.trim()}`).join(' ');
+                        } else if (data.text) {
+                            rawText = data.text.trim();
+                        } else {
+                            throw new Error('Passage not found');
+                        }
+                    }
+                    state.passageCache[cacheKey] = rawText;
+                } catch (err) {
+                    container.innerHTML = `<div class="p-4 rounded-xl bg-parchment-100 dark:bg-parchment-800 border border-parchment-300 dark:border-stone-700 text-base text-stone-700 dark:text-stone-300">
+                        <strong class="text-rubric-light dark:text-rubric-dark">Could not load "${escapeHtml(reference)}":</strong> Please check the Scripture reference spelling or your internet connection.
+                    </div>`;
+                    renderPassageNotesList();
+                    return;
+                }
+            }
+
+            renderPassageWithHighlights();
+            renderPassageNotesList();
+        }
+
+        function renderPassageWithHighlights() {
+            const container = document.getElementById('scripture-container');
+            const cacheKey = `${state.translation}:${state.activeRef}`;
+            const rawText = state.passageCache[cacheKey];
+            if (!rawText || !container) return;
+
+            // Escape HTML first
+            let html = escapeHtml(rawText);
+
+            // Overlay saved highlights for this passage
+            const passageNotes = state.notes.filter(
+                n => n.ref.toLowerCase() === state.activeRef.toLowerCase() && n.excerpt && n.excerpt.trim().length >= 3
+            );
+
+            passageNotes.forEach(note => {
+                const escapedExcerpt = escapeHtml(note.excerpt.trim());
+                const colorClass = `highlight-${note.color || 'amber'}`;
+                const idx = html.indexOf(escapedExcerpt);
+                if (idx !== -1) {
+                    const wrapped = `<mark onclick="editNote('${note.id}')" title="Click to view or edit note" class="${colorClass}">${escapedExcerpt}</mark>`;
+                    html = html.slice(0, idx) + wrapped + html.slice(idx + escapedExcerpt.length);
+                }
+            });
+
+            // Format verse numbers [1] and paragraph breaks cleanly
+            html = html
+                .replace(/\[(\d+)\]\s*/g, '<sup class="text-xs font-sans font-bold text-rubric-light dark:text-rubric-dark mr-1 select-none">$1</sup>')
+                .replace(/\n\s*\n/g, '</p><p class="leading-relaxed">');
+
+            container.innerHTML = `<p class="leading-relaxed">${html}</p>`;
+        }
+
+        // ============================================================================
+        // 4. TEXT SELECTION & HIGHLIGHT CAPTURE
+        // ============================================================================
+        let pendingSelectionText = '';
+
+        function handleTextSelection() {
+            const toolbar = document.getElementById('selection-toolbar');
+            const container = document.getElementById('scripture-container');
+            const sel = window.getSelection();
+            if (!sel || sel.isCollapsed || !toolbar || !container) {
+                if (toolbar) toolbar.classList.add('hidden');
+                return;
+            }
+
+            const text = sel.toString().replace(/\s+/g, ' ').trim();
+            if (text.length < 3 || !container.contains(sel.anchorNode)) {
+                toolbar.classList.add('hidden');
+                return;
+            }
+
+            pendingSelectionText = text;
+            const range = sel.getRangeAt(0);
+            const rect = range.getBoundingClientRect();
+
+            toolbar.classList.remove('hidden');
+            toolbar.classList.add('flex');
+            const topPos = Math.max(70, rect.top - 52);
+            const leftPos = Math.min(window.innerWidth - 290, Math.max(16, rect.left + rect.width / 2 - 140));
+            toolbar.style.top = `${topPos}px`;
+            toolbar.style.left = `${leftPos}px`;
+        }
+
+        function captureCurrentSelectionMobile() {
+            const sel = window.getSelection();
+            const text = sel ? sel.toString().replace(/\s+/g, ' ').trim() : '';
+            if (text.length >= 3) {
+                pendingSelectionText = text;
+                applySelectionToEditor('amber');
+            } else {
+                showToast('Select a phrase or verse in the passage first');
+            }
+        }
+
+        function applySelectionToEditor(color) {
+            if (!pendingSelectionText) return;
+            state.selectedExcerpt = pendingSelectionText;
+            state.highlightColor = color;
+
+            const quoteBox = document.getElementById('anchored-quote-box');
+            const quoteText = document.getElementById('anchored-quote-text');
+            if (quoteBox && quoteText) {
+                quoteText.textContent = `“${state.selectedExcerpt}”`;
+                quoteBox.classList.remove('hidden');
+            }
+            setHighlightColor(color);
+
+            const toolbar = document.getElementById('selection-toolbar');
+            if (toolbar) toolbar.classList.add('hidden');
+            window.getSelection().removeAllRanges();
+
+            const editor = document.getElementById('note-editor');
+            if (editor) {
+                editor.focus();
+                editor.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+            showToast('Passage selection attached to note');
+        }
+
+        function clearAnchoredQuote() {
+            state.selectedExcerpt = '';
+            const quoteBox = document.getElementById('anchored-quote-box');
+            if (quoteBox) quoteBox.classList.add('hidden');
+        }
+
+        function setHighlightColor(color) {
+            state.highlightColor = color;
+            ['amber', 'crimson', 'emerald', 'sky'].forEach(c => {
+                const btn = document.getElementById(`color-btn-${c}`);
+                if (!btn) return;
+                if (c === color) {
+                    btn.classList.add('ring-2', 'ring-offset-1', 'ring-stone-700', 'dark:ring-white');
+                } else {
+                    btn.classList.remove('ring-2', 'ring-offset-1', 'ring-stone-700', 'dark:ring-white');
+                }
+            });
+        }
+
+        // ============================================================================
+        // 5. RICH TEXT / MARKDOWN EDITOR & LIVE PREVIEW
+        // ============================================================================
+        function insertMarkdown(prefix, suffix) {
+            const editor = document.getElementById('note-editor');
+            if (!editor) return;
+            if (state.isPreviewMode) toggleNotePreview();
+
+            const start = editor.selectionStart;
+            const end = editor.selectionEnd;
+            const selected = editor.value.substring(start, end) || 'text';
+            const replacement = prefix + selected + suffix;
+
+            editor.value = editor.value.substring(0, start) + replacement + editor.value.substring(end);
+            editor.focus();
+            editor.selectionStart = start + prefix.length;
+            editor.selectionEnd = start + prefix.length + selected.length;
+        }
+
+        function toggleNotePreview() {
+            state.isPreviewMode = !state.isPreviewMode;
+            const editor = document.getElementById('note-editor');
+            const preview = document.getElementById('note-preview-pane');
+            const btn = document.getElementById('preview-toggle-btn');
+            if (!editor || !preview || !btn) return;
+
+            if (state.isPreviewMode) {
+                preview.innerHTML = renderMarkdownToHtml(editor.value) || '<p class="italic text-stone-400">Nothing to preview yet...</p>';
+                editor.classList.add('hidden');
+                preview.classList.remove('hidden');
+                btn.textContent = 'Edit';
+            } else {
+                preview.classList.add('hidden');
+                editor.classList.remove('hidden');
+                btn.textContent = 'Preview';
+                editor.focus();
+            }
+        }
+
+        function renderMarkdownToHtml(mdText) {
+            if (!mdText || !mdText.trim()) return '';
+            const lines = escapeHtml(mdText).split('\n');
+            let html = '';
+            let inList = false;
+
+            lines.forEach(line => {
+                const trimmed = line.trim();
+                if (trimmed.startsWith('- ') || trimmed.startsWith('* ')) {
+                    if (!inList) { html += '<ul>'; inList = true; }
+                    html += `<li>${formatInlineMarkdown(trimmed.slice(2))}</li>`;
+                    return;
+                } else if (inList) {
+                    html += '</ul>';
+                    inList = false;
+                }
+
+                if (trimmed.startsWith('### ')) {
+                    html += `<h3>${formatInlineMarkdown(trimmed.slice(4))}</h3>`;
+                } else if (trimmed.startsWith('&gt; ')) {
+                    html += `<blockquote>${formatInlineMarkdown(trimmed.slice(5))}</blockquote>`;
+                } else if (trimmed === '') {
+                    html += '<div class="h-2"></div>';
+                } else {
+                    html += `<p class="leading-relaxed">${formatInlineMarkdown(line)}</p>`;
+                }
+            });
+
+            if (inList) html += '</ul>';
+            return html;
+        }
+
+        function formatInlineMarkdown(str) {
+            return str
+                .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+                .replace(/\*(.+?)\*/g, '<em>$1</em>')
+                .replace(/`(.+?)`/g, '<code>$1</code>');
+        }
+
+        // ============================================================================
+        // 6. TAGGING SYSTEM (22 PRESETS + CUSTOM + AI GEMINI TAG SUGGESTIONS)
+        // ============================================================================
+        function renderPresetTagsPool() {
+            const pool = document.getElementById('preset-tags-pool');
+            if (!pool) return;
+            pool.innerHTML = PRESET_TAGS.map(tag => {
+                const selected = state.selectedTags.includes(tag);
+                return `
+                    <button type="button" onclick="toggleTag('${tag.replace(/'/g, "\\'")}')"
+                        class="px-2 py-0.5 rounded-md text-xs font-sans transition border ${
+                            selected
+                                ? 'bg-red-900 text-parchment-50 border-red-900 dark:bg-red-800 dark:border-red-800 font-semibold'
+                                : 'bg-parchment-100 dark:bg-parchment-800 text-stone-700 dark:text-stone-300 border-parchment-300 dark:border-stone-700 hover:bg-parchment-200 dark:hover:bg-stone-700'
+                        }">
+                        ${selected ? '&#10003; ' : '+ '}${escapeHtml(tag)}
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function renderSelectedTags() {
+            const container = document.getElementById('selected-tags-container');
+            const countEl = document.getElementById('selected-tag-count');
+            if (countEl) countEl.textContent = state.selectedTags.length;
+            if (!container) return;
+
+            if (state.selectedTags.length === 0) {
+                container.innerHTML = `<span class="text-xs italic text-stone-400">No tags selected yet...</span>`;
+                return;
+            }
+
+            container.innerHTML = state.selectedTags.map(tag => `
+                <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-display font-semibold bg-red-900/12 dark:bg-red-500/20 text-rubric-light dark:text-rubric-dark border border-red-900/25">
+                    <span>#${escapeHtml(tag)}</span>
+                    <button type="button" onclick="toggleTag('${tag.replace(/'/g, "\\'")}')" class="hover:text-red-950 dark:hover:text-white font-bold">&times;</button>
+                </span>
+            `).join('');
+        }
+
+        function toggleTag(tag) {
+            const idx = state.selectedTags.indexOf(tag);
+            if (idx !== -1) {
+                state.selectedTags.splice(idx, 1);
+            } else {
+                state.selectedTags.push(tag);
+            }
+            renderSelectedTags();
+            renderPresetTagsPool();
+        }
+
+        function addCustomTag() {
+            const input = document.getElementById('custom-tag-input');
+            if (!input) return;
+            const raw = input.value.trim().replace(/^#/, '');
+            if (!raw) return;
+            if (!state.selectedTags.some(t => t.toLowerCase() === raw.toLowerCase())) {
+                state.selectedTags.push(raw);
+                renderSelectedTags();
+                renderPresetTagsPool();
+            }
+            input.value = '';
+        }
+
+        // ============================================================================
+        // 6B. SOURCE & CITATION LIBRARY MANAGEMENT
+        // ============================================================================
+        function getSourceIcon(type) {
+            const icons = {
+                'Book': '&#128214;',
+                'Website': '&#127760;',
+                'Video': '&#127909;',
+                'Conversation': '&#128172;',
+                'Journal': '&#128221;',
+                'Sermon / Podcast': '&#127911;',
+                'Commentary': '&#128218;'
+            };
+            return icons[type] || '&#128206;';
+        }
+
+        function addSourceToNote() {
+            const typeEl = document.getElementById('source-type-select');
+            const titleEl = document.getElementById('source-title-input');
+            const detailEl = document.getElementById('source-detail-input');
+            if (!typeEl || !titleEl) return;
+
+            const type = typeEl.value;
+            const title = titleEl.value.trim();
+            const detail = detailEl ? detailEl.value.trim() : '';
+
+            if (!title) {
+                showToast('Enter a source title, author, or name first');
+                return;
+            }
+
+            // Reuse matching library entry if one exists with same type & title, or create new
+            let libItem = state.sourceLibrary.find(
+                s => s.type === type && s.title.toLowerCase() === title.toLowerCase()
+            );
+
+            if (!libItem) {
+                libItem = {
+                    id: 'src_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+                    type,
+                    title,
+                    detail
+                };
+                state.sourceLibrary.unshift(libItem);
+                localStorage.setItem('study_source_library', JSON.stringify(state.sourceLibrary));
+                pushStudyNotesToCloud();
+            } else if (detail && !libItem.detail) {
+                libItem.detail = detail;
+                localStorage.setItem('study_source_library', JSON.stringify(state.sourceLibrary));
+                pushStudyNotesToCloud();
+            }
+
+            // Attach to current note (with note-specific detail override if provided)
+            const attachedEntry = {
+                id: libItem.id,
+                type: libItem.type,
+                title: libItem.title,
+                detail: detail || libItem.detail || ''
+            };
+
+            const existingIdx = state.selectedSources.findIndex(s => s.id === attachedEntry.id);
+            if (existingIdx !== -1) {
+                state.selectedSources[existingIdx] = attachedEntry;
+            } else {
+                state.selectedSources.push(attachedEntry);
+            }
+
+            titleEl.value = '';
+            if (detailEl) detailEl.value = '';
+            renderSelectedSources();
+            renderSourceLibraryPool();
+            showToast(`Attached ${type}: ${title}`);
+        }
+
+        function toggleLibrarySource(sourceId) {
+            const libItem = state.sourceLibrary.find(s => s.id === sourceId);
+            if (!libItem) return;
+
+            const existingIdx = state.selectedSources.findIndex(s => s.id === sourceId);
+            if (existingIdx !== -1) {
+                state.selectedSources.splice(existingIdx, 1);
+            } else {
+                state.selectedSources.push({ ...libItem });
+            }
+            renderSelectedSources();
+            renderSourceLibraryPool();
+        }
+
+        function deleteFromSourceLibrary(event, sourceId) {
+            event.stopPropagation();
+            state.sourceLibrary = state.sourceLibrary.filter(s => s.id !== sourceId);
+            localStorage.setItem('study_source_library', JSON.stringify(state.sourceLibrary));
+            pushStudyNotesToCloud();
+            renderSourceLibraryPool();
+            showToast('Removed source from library');
+        }
+
+        function renderSelectedSources() {
+            const container = document.getElementById('selected-sources-container');
+            const countEl = document.getElementById('selected-source-count');
+            if (countEl) countEl.textContent = state.selectedSources.length;
+            if (!container) return;
+
+            if (state.selectedSources.length === 0) {
+                container.innerHTML = `<span class="text-xs italic text-stone-400">No sources attached to this note...</span>`;
+                return;
+            }
+
+            container.innerHTML = state.selectedSources.map(src => `
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-sans font-medium bg-amber-900/10 dark:bg-amber-500/15 text-amber-950 dark:text-amber-200 border border-amber-800/30">
+                    <span>${getSourceIcon(src.type)}</span>
+                    <span class="font-display text-[10px] uppercase tracking-wider font-bold opacity-80">${escapeHtml(src.type)}:</span>
+                    <span>${escapeHtml(src.title)}${src.detail ? ` (${escapeHtml(src.detail)})` : ''}</span>
+                    <button type="button" onclick="toggleLibrarySource('${src.id}')" class="hover:text-red-800 dark:hover:text-white font-bold ml-0.5">&times;</button>
+                </span>
+            `).join('');
+        }
+
+        function renderSourceLibraryPool() {
+            const pool = document.getElementById('source-library-pool');
+            const countEl = document.getElementById('source-library-count');
+            if (countEl) countEl.textContent = state.sourceLibrary.length;
+            if (!pool) return;
+
+            if (state.sourceLibrary.length === 0) {
+                pool.innerHTML = `<p class="text-xs italic text-stone-400">Sources you add above will be saved here for easy one-click reuse across future notes.</p>`;
+                return;
+            }
+
+            pool.innerHTML = state.sourceLibrary.map(src => {
+                const isAttached = state.selectedSources.some(s => s.id === src.id);
+                return `
+                    <div onclick="toggleLibrarySource('${src.id}')"
+                        class="cursor-pointer inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-sans transition border ${
+                            isAttached
+                                ? 'bg-amber-800 text-white border-amber-800 font-semibold'
+                                : 'bg-parchment-100 dark:bg-parchment-800 text-stone-700 dark:text-stone-300 border-parchment-300 dark:border-stone-700 hover:bg-parchment-200 dark:hover:bg-stone-700'
+                        }">
+                        <span>${isAttached ? '&#10003;' : getSourceIcon(src.type)}</span>
+                        <span class="font-display text-[10px] uppercase opacity-80">${escapeHtml(src.type)}:</span>
+                        <span>${escapeHtml(src.title)}</span>
+                        <button type="button" onclick="deleteFromSourceLibrary(event, '${src.id}')" title="Remove from Library"
+                            class="ml-1 opacity-60 hover:opacity-100 font-bold">&times;</button>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        async function suggestTagsWithAI() {
+            const btn = document.getElementById('ai-tag-btn');
+            const editor = document.getElementById('note-editor');
+            const noteText = editor ? editor.value.trim() : '';
+            const cacheKey = `${state.translation}:${state.activeRef}`;
+            const passageText = (state.selectedExcerpt || state.passageCache[cacheKey] || '').slice(0, 1200);
+
+            if (!passageText && !noteText) {
+                showToast('Load a passage or write a note first for AI tag suggestions');
+                return;
+            }
+
+            const originalLabel = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = `<span class="animate-pulse">Analyzing...</span>`;
+
+            const prompt = `Analyze this Bible study entry and suggest 3 to 5 concise theological or inductive study tags.
+Prefer matching from this list when applicable: ${PRESET_TAGS.join(', ')}. You may also include 1 specific topic tag if helpful.
+
+Passage Reference: ${state.activeRef}
+Scripture Text: ${passageText}
+User Study Note: ${noteText || '(No user note written yet; suggest tags based on the passage text)'}`;
+
+            const payload = {
+                contents: [{ parts: [{ text: prompt }] }],
+                generationConfig: {
+                    responseMimeType: "application/json",
+                    responseSchema: {
+                        type: "ARRAY",
+                        items: { type: "STRING" }
+                    }
+                }
+            };
+
+            try {
+                const apiKey = "";
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+                let response = null;
+                for (let attempt = 0; attempt < 3; attempt++) {
+                    response = await fetch(apiUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+                    if (response.ok) break;
+                    await new Promise(r => setTimeout(r, 1000 * Math.pow(2, attempt)));
+                }
+
+                if (!response || !response.ok) throw new Error('AI request failed');
+                const result = await response.json();
+                const jsonStr = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+                const suggested = JSON.parse(jsonStr);
+
+                if (Array.isArray(suggested) && suggested.length > 0) {
+                    suggested.forEach(tag => {
+                        const clean = String(tag).trim().replace(/^#/, '');
+                        if (clean && !state.selectedTags.some(t => t.toLowerCase() === clean.toLowerCase())) {
+                            state.selectedTags.push(clean);
+                        }
+                    });
+                    renderSelectedTags();
+                    renderPresetTagsPool();
+                    showToast(`AI added ${suggested.length} suggested tags!`);
+                } else {
+                    throw new Error('Empty suggestions');
+                }
+            } catch (err) {
+                // Intelligent keyword fallback if offline or API unavailable
+                const combined = `${passageText} ${noteText}`.toLowerCase();
+                const fallbackMatches = PRESET_TAGS.filter(t => combined.includes(t.toLowerCase().split(' ')[0])).slice(0, 3);
+                const picks = fallbackMatches.length > 0 ? fallbackMatches : ['Grace', 'Discipleship', 'Faith & Trust'];
+                picks.forEach(t => {
+                    if (!state.selectedTags.includes(t)) state.selectedTags.push(t);
+                });
+                renderSelectedTags();
+                renderPresetTagsPool();
+                showToast('Added recommended study tags');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = originalLabel;
+            }
+        }
+
+        // ============================================================================
+        // 7. SAVE, EDIT, DELETE & NOTEBOOK ARCHIVE
+        // ============================================================================
+        function saveStudyNote() {
+            const editor = document.getElementById('note-editor');
+            const body = editor ? editor.value.trim() : '';
+
+            if (!body && !state.selectedExcerpt) {
+                showToast('Write a comment or highlight part of the passage first');
+                return;
+            }
+
+            const nowStr = new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+
+            if (state.editingNoteId) {
+                const existing = state.notes.find(n => n.id === state.editingNoteId);
+                if (existing) {
+                    existing.body = body;
+                    existing.excerpt = state.selectedExcerpt;
+                    existing.color = state.highlightColor;
+                    existing.tags = [...state.selectedTags];
+                    existing.sources = [...state.selectedSources];
+                    existing.updatedAt = nowStr;
+                }
+                showToast('Study note updated');
+            } else {
+                state.notes.unshift({
+                    id: 'note_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+                    ref: state.activeRef,
+                    translation: state.translation.toUpperCase(),
+                    excerpt: state.selectedExcerpt,
+                    color: state.highlightColor,
+                    body,
+                    tags: [...state.selectedTags],
+                    sources: [...state.selectedSources],
+                    createdAt: nowStr
+                });
+                showToast('Study note saved');
+            }
+
+            localStorage.setItem('study_notes', JSON.stringify(state.notes));
+            pushStudyNotesToCloud();
+            resetComposer();
+            updateNoteCounts();
+            renderRecentPassagesBar();
+            renderPassageWithHighlights();
+            renderPassageNotesList();
+        }
+
+        function editNote(noteId) {
+            const note = state.notes.find(n => n.id === noteId);
+            if (!note) return;
+
+            if (state.view !== 'study') switchView('study');
+            if (note.ref.toLowerCase() !== state.activeRef.toLowerCase()) {
+                loadPassage(note.ref).then(() => populateComposerForEdit(note));
+            } else {
+                populateComposerForEdit(note);
+            }
+        }
+
+        function populateComposerForEdit(note) {
+            state.editingNoteId = note.id;
+            state.selectedExcerpt = note.excerpt || '';
+            state.highlightColor = note.color || 'amber';
+            state.selectedTags = [...(note.tags || [])];
+            state.selectedSources = [...(note.sources || [])];
+
+            document.getElementById('composer-title').textContent = 'Edit Study Note';
+            document.getElementById('cancel-edit-btn').classList.remove('hidden');
+
+            const quoteBox = document.getElementById('anchored-quote-box');
+            const quoteText = document.getElementById('anchored-quote-text');
+            if (state.selectedExcerpt) {
+                quoteText.textContent = `“${state.selectedExcerpt}”`;
+                quoteBox.classList.remove('hidden');
+                setHighlightColor(state.highlightColor);
+            } else {
+                quoteBox.classList.add('hidden');
+            }
+
+            if (state.isPreviewMode) toggleNotePreview();
+            const editor = document.getElementById('note-editor');
+            editor.value = note.body || '';
+            renderSelectedTags();
+            renderPresetTagsPool();
+            renderSelectedSources();
+            renderSourceLibraryPool();
+            editor.focus();
+            document.getElementById('composer-card').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+
+        function resetComposer() {
+            state.editingNoteId = null;
+            state.selectedExcerpt = '';
+            state.highlightColor = 'amber';
+            state.selectedTags = [];
+            state.selectedSources = [];
+
+            document.getElementById('composer-title').textContent = 'New Study Note';
+            document.getElementById('cancel-edit-btn').classList.add('hidden');
+            document.getElementById('anchored-quote-box').classList.add('hidden');
+            if (state.isPreviewMode) toggleNotePreview();
+            document.getElementById('note-editor').value = '';
+            renderSelectedTags();
+            renderPresetTagsPool();
+            renderSelectedSources();
+            renderSourceLibraryPool();
+        }
+
+        function resetComposer() {
+            state.editingNoteId = null;
+            state.selectedExcerpt = '';
+            state.highlightColor = 'amber';
+            state.selectedTags = [];
+
+            document.getElementById('composer-title').textContent = 'New Study Note';
+            document.getElementById('cancel-edit-btn').classList.add('hidden');
+            document.getElementById('anchored-quote-box').classList.add('hidden');
+            if (state.isPreviewMode) toggleNotePreview();
+            document.getElementById('note-editor').value = '';
+            renderSelectedTags();
+            renderPresetTagsPool();
+        }
+
+        function deleteNote(noteId) {
+            state.notes = state.notes.filter(n => n.id !== noteId);
+            localStorage.setItem('study_notes', JSON.stringify(state.notes));
+            pushStudyNotesToCloud();
+            if (state.editingNoteId === noteId) resetComposer();
+            updateNoteCounts();
+            renderRecentPassagesBar();
+            renderPassageWithHighlights();
+            renderPassageNotesList();
+            if (state.view === 'notebook') renderNotebook();
+            showToast('Study note deleted');
+        }
+
+        function renderPassageNotesList() {
+            const container = document.getElementById('passage-notes-list');
+            const countBadge = document.getElementById('passage-notes-count');
+            if (!container) return;
+
+            const matching = state.notes.filter(n => n.ref.toLowerCase() === state.activeRef.toLowerCase());
+            if (countBadge) countBadge.textContent = matching.length;
+
+            if (matching.length === 0) {
+                container.innerHTML = `<p class="text-sm italic text-stone-500 dark:text-stone-400">No notes saved for ${escapeHtml(state.activeRef)} yet. Highlight text in the passage or use the editor above to add one.</p>`;
+                return;
+            }
+
+            container.innerHTML = matching.map(note => renderNoteCardHtml(note, false)).join('');
+        }
+
+        function renderNoteCardHtml(note, showPassageHeader = false) {
+            const borderColors = {
+                amber: 'border-l-amber-500',
+                crimson: 'border-l-red-700',
+                emerald: 'border-l-emerald-600',
+                sky: 'border-l-sky-600'
+            };
+            const borderClass = note.excerpt ? `border-l-4 ${borderColors[note.color || 'amber']}` : '';
+
+            return `
+                <div class="p-4 rounded-xl bg-parchment-100/80 dark:bg-parchment-800/60 border border-parchment-300 dark:border-stone-700 ${borderClass} space-y-2.5">
+                    <div class="flex items-start justify-between gap-2">
+                        <div>
+                            ${showPassageHeader ? `
+                                <button onclick="openPassageFromNotebook('${note.ref.replace(/'/g, "\\'")}')"
+                                    class="font-display text-sm font-bold text-rubric-light dark:text-rubric-dark hover:underline">
+                                    ${escapeHtml(note.ref)} (${escapeHtml(note.translation || 'ESV')})
+                                </button>
+                            ` : ''}
+                            <p class="text-[11px] font-sans text-stone-500 dark:text-stone-400">
+                                ${note.excerpt ? 'Highlighted Verse Note' : 'General Passage Note'} &bull; ${escapeHtml(note.createdAt || '')}
+                            </p>
+                        </div>
+                        <div class="flex items-center gap-1 shrink-0">
+                            <button onclick="editNote('${note.id}')" title="Edit Note"
+                                class="px-2 py-0.5 rounded text-xs font-display font-semibold text-stone-600 dark:text-stone-300 hover:bg-parchment-200 dark:hover:bg-stone-700">
+                                Edit
+                            </button>
+                            <button onclick="deleteNote('${note.id}')" title="Delete Note"
+                                class="px-1.5 py-0.5 rounded text-xs text-stone-400 hover:text-red-700 font-bold">
+                                &times;
+                            </button>
+                        </div>
+                    </div>
+
+                    ${note.excerpt ? `
+                        <blockquote class="text-sm italic text-stone-800 dark:text-parchment-200 bg-parchment-50/80 dark:bg-parchment-900/70 p-2.5 rounded-lg border border-parchment-300/60 dark:border-stone-700">
+                            “${escapeHtml(note.excerpt)}”
+                        </blockquote>
+                    ` : ''}
+
+                    ${note.body ? `
+                        <div class="text-base text-stone-900 dark:text-parchment-100 rich-note">
+                            ${renderMarkdownToHtml(note.body)}
+                        </div>
+                    ` : ''}
+
+                    ${(note.tags && note.tags.length > 0) ? `
+                        <div class="flex flex-wrap gap-1 pt-1">
+                            ${note.tags.map(t => `
+                                <span class="px-2 py-0.5 rounded-md text-[11px] font-display font-semibold bg-parchment-50 dark:bg-parchment-900 text-rubric-light dark:text-rubric-dark border border-parchment-300 dark:border-stone-700">
+                                    #${escapeHtml(t)}
+                                </span>
+                            `).join('')}
+                        </div>
+                    ` : ''}
+
+                    ${(note.sources && note.sources.length > 0) ? `
+                        <div class="flex flex-wrap gap-1.5 pt-1">
+                            ${note.sources.map(src => {
+                                const isUrl = src.detail && /^https?:\/\//i.test(src.detail);
+                                const detailHtml = src.detail
+                                    ? (isUrl
+                                        ? ` &bull; <a href="${escapeHtml(src.detail)}" target="_blank" rel="noopener noreferrer" class="underline hover:text-rubric-light">Link</a>`
+                                        : ` (${escapeHtml(src.detail)})`)
+                                    : '';
+                                return `
+                                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-sans bg-amber-900/10 dark:bg-amber-500/15 text-amber-950 dark:text-amber-200 border border-amber-800/25">
+                                        <span>${getSourceIcon(src.type)}</span>
+                                        <span class="font-display text-[10px] uppercase font-bold opacity-80">${escapeHtml(src.type)}:</span>
+                                        <span>${escapeHtml(src.title)}${detailHtml}</span>
+                                    </span>
+                                `;
+                            }).join('')}
+                        </div>
+                    ` : ''}
+                </div>
+            `;
+        }
+
+        function switchView(viewName) {
+            state.view = viewName;
+            const studyView = document.getElementById('study-view');
+            const notebookView = document.getElementById('notebook-view');
+            const studyBtn = document.getElementById('nav-study-btn');
+            const noteBtn = document.getElementById('nav-notebook-btn');
+
+            if (viewName === 'study') {
+                studyView.classList.remove('hidden');
+                notebookView.classList.add('hidden');
+                studyBtn.className = 'px-2.5 py-1 rounded-md text-xs font-display font-semibold transition bg-red-900 text-parchment-50 dark:bg-red-800';
+                noteBtn.className = 'px-2.5 py-1 rounded-md text-xs font-display font-semibold transition text-stone-700 dark:text-stone-300 hover:text-stone-900';
+            } else {
+                studyView.classList.add('hidden');
+                notebookView.classList.remove('hidden');
+                noteBtn.className = 'px-2.5 py-1 rounded-md text-xs font-display font-semibold transition bg-red-900 text-parchment-50 dark:bg-red-800';
+                studyBtn.className = 'px-2.5 py-1 rounded-md text-xs font-display font-semibold transition text-stone-700 dark:text-stone-300 hover:text-stone-900';
+                renderNotebook();
+            }
+        }
+
+        function openPassageFromNotebook(ref) {
+            switchView('study');
+            loadPassage(ref);
+        }
+
+        function renderNotebook() {
+            const filtersEl = document.getElementById('notebook-tag-filters');
+            const gridEl = document.getElementById('notebook-notes-grid');
+            const searchInput = document.getElementById('notebook-search-input');
+            const query = searchInput ? searchInput.value.trim().toLowerCase() : '';
+
+            // Collect all unique tags across saved notes
+            const allUsedTags = new Set();
+            state.notes.forEach(n => (n.tags || []).forEach(t => allUsedTags.add(t)));
+
+            if (filtersEl) {
+                const tagList = ['ALL', ...Array.from(allUsedTags)];
+                filtersEl.innerHTML = tagList.map(t => {
+                    const active = state.notebookTagFilter === t;
+                    return `
+                        <button onclick="setNotebookTagFilter('${t.replace(/'/g, "\\'")}')"
+                            class="px-2.5 py-1 rounded-lg text-xs font-display font-semibold border transition ${
+                                active
+                                    ? 'bg-red-900 text-parchment-50 border-red-900 dark:bg-red-800'
+                                    : 'bg-parchment-100 dark:bg-parchment-800 text-stone-700 dark:text-stone-300 border-parchment-300 dark:border-stone-700'
+                            }">
+                            ${t === 'ALL' ? `All Notes (${state.notes.length})` : `#${escapeHtml(t)}`}
+                        </button>
+                    `;
+                }).join('');
+            }
+
+            const filtered = state.notes.filter(n => {
+                const matchesTag = state.notebookTagFilter === 'ALL' || (n.tags || []).includes(state.notebookTagFilter);
+                const matchesQuery = !query ||
+                    n.ref.toLowerCase().includes(query) ||
+                    (n.excerpt || '').toLowerCase().includes(query) ||
+                    (n.body || '').toLowerCase().includes(query) ||
+                    (n.tags || []).some(t => t.toLowerCase().includes(query)) ||
+                    (n.sources || []).some(s => s.title.toLowerCase().includes(query) || s.type.toLowerCase().includes(query));
+                return matchesTag && matchesQuery;
+            });
+
+            if (gridEl) {
+                if (filtered.length === 0) {
+                    gridEl.innerHTML = `<p class="text-sm italic text-stone-500 dark:text-stone-400 col-span-full py-4">No study notes match your current filter.</p>`;
+                } else {
+                    gridEl.innerHTML = filtered.map(n => renderNoteCardHtml(n, true)).join('');
+                }
+            }
+        }
+
+        function setNotebookTagFilter(tag) {
+            state.notebookTagFilter = tag;
+            renderNotebook();
+        }
+
+        function updateNoteCounts() {
+            const count = state.notes.length;
+            const headerEl = document.getElementById('header-note-count');
+            const badgeEl = document.getElementById('nav-note-badge');
+            if (headerEl) headerEl.textContent = `${count} Study ${count === 1 ? 'Note' : 'Notes'} Saved`;
+            if (badgeEl) badgeEl.textContent = count;
+        }
+
+        // ============================================================================
+        // 8. SHARED UI UTILITIES
+        // ============================================================================
+        function changeTranslation(newTrans) {
+            state.translation = newTrans;
+            localStorage.setItem('wesley_translation', newTrans);
+            updateFooterLabels();
+            loadPassage(state.activeRef);
+            showToast(`Translation switched to ${newTrans.toUpperCase()}`);
+        }
+
+        function updateFooterLabels() {
+            const fTrans = document.getElementById('footer-translation');
+            const fSrc = document.getElementById('footer-api-source');
+            if (fTrans) fTrans.textContent = state.translation.toUpperCase();
+            if (fSrc) fSrc.textContent = state.translation === 'esv' ? 'api.esv.org' : 'bible-api.com';
+        }
+
+        function adjustFontSize(delta) {
+            state.fontSize = Math.min(1.75, Math.max(1.0, +(state.fontSize + delta).toFixed(2)));
+            localStorage.setItem('study_font_size', state.fontSize);
+            document.documentElement.style.setProperty('--study-font-size', `${state.fontSize}rem`);
+        }
+
+        function toggleTheme() {
+            const isDark = document.documentElement.classList.toggle('dark');
+            localStorage.setItem('study_theme', isDark ? 'dark' : 'light');
+            localStorage.setItem('wesley_theme', isDark ? 'dark' : 'light');
+        }
+
+        function escapeHtml(str) {
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        let toastTimer = null;
+        function showToast(msg) {
+            const banner = document.getElementById('toast-banner');
+            const text = document.getElementById('toast-message');
+            if (!banner || !text) return;
+            text.textContent = msg;
+            banner.classList.remove('translate-y-20', 'opacity-0');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                banner.classList.add('translate-y-20', 'opacity-0');
+            }, 2600);
+        }
+
+        window.addEventListener('DOMContentLoaded', initApp);
+    </script>
+</body>
+</html>
