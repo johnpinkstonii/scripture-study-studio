@@ -202,11 +202,6 @@
                     <span id="cloud-sync-label">Sign In</span>
                 </button>
 
-                <button onclick="openFirebaseModal()" title="Configure Firebase Cloud Sync"
-                    class="p-2 rounded-lg border border-parchment-300 dark:border-stone-700 bg-parchment-100 dark:bg-parchment-800 hover:bg-parchment-200 dark:hover:bg-stone-700 text-stone-700 dark:text-parchment-200 transition text-xs font-display font-semibold">
-                    &#9881;
-                </button>
-
                 <div class="hidden sm:flex items-center rounded-lg border border-parchment-300 dark:border-stone-700 bg-parchment-100 dark:bg-parchment-800 overflow-hidden">
                     <button onclick="adjustFontSize(-0.1)" aria-label="Decrease text size"
                         class="px-2 py-1.5 text-xs font-semibold hover:bg-parchment-200 dark:hover:bg-stone-700 transition">A-</button>
@@ -263,37 +258,8 @@
         </div>
     </div>
 
-    <!-- Firebase Config Modal (Stored Locally Only — Never Hardcoded in Git) -->
-    <div id="firebase-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-stone-950/60 backdrop-blur-sm p-4">
-        <div class="bg-parchment-50 dark:bg-parchment-900 border border-parchment-300 dark:border-stone-700 rounded-2xl max-w-md w-full p-6 shadow-xl space-y-4">
-            <div class="flex items-center justify-between border-b border-parchment-300 dark:border-stone-800 pb-3">
-                <h3 class="font-display text-lg font-bold text-rubric-light dark:text-rubric-dark">Firebase Cloud Sync Setup</h3>
-                <button onclick="closeFirebaseModal()" class="text-stone-500 hover:text-stone-800 dark:hover:text-parchment-100 text-lg font-bold">&times;</button>
-            </div>
-            <p class="text-sm text-stone-700 dark:text-stone-300">
-                Paste your Firebase Web App config JSON (or just your Web API Key) below to enable cross-device sync. It is saved strictly in your browser’s <code class="text-xs">localStorage</code> and never committed to source control.
-            </p>
-            <div>
-                <label for="firebase-config-input" class="block text-xs font-display uppercase tracking-wider font-semibold text-stone-600 dark:text-stone-400 mb-1">Firebase Config JSON or API Key</label>
-                <textarea id="firebase-config-input" rows="4" placeholder='{"apiKey": "...", "authDomain": "wesleyan-office.firebaseapp.com", "projectId": "wesleyan-office", ...}'
-                    class="w-full rounded-lg bg-parchment-100 dark:bg-parchment-800 border border-parchment-300 dark:border-stone-700 px-3 py-2 text-xs font-mono text-stone-900 dark:text-parchment-100 focus:outline-none focus:ring-2 focus:ring-red-900/40"></textarea>
-            </div>
-            <div class="flex justify-between items-center gap-2 pt-2">
-                <button onclick="clearFirebaseConfig()" class="px-3 py-1.5 rounded-lg text-xs font-medium text-red-700 dark:text-red-400 hover:bg-red-900/10 transition">
-                    Clear Config
-                </button>
-                <div class="flex gap-2">
-                    <button onclick="closeFirebaseModal()" class="px-3.5 py-1.5 rounded-lg text-xs font-medium border border-parchment-300 dark:border-stone-700 hover:bg-parchment-200 dark:hover:bg-stone-800 transition">
-                        Cancel
-                    </button>
-                    <button onclick="saveFirebaseConfig()" class="px-4 py-1.5 rounded-lg text-xs font-semibold bg-red-900 text-parchment-50 dark:bg-red-800 hover:opacity-90 transition">
-                        Save &amp; Connect
-                    </button>
-                </div>
-            </div>
-        </div>
-    </div>
-
+    <!-- ======================================================================== -->
+    <!-- VIEW 1: SPLIT-PANE SCRIPTURE PASSAGE & RICH ANNOTATION STUDIO            -->
     <!-- ======================================================================== -->
     <main id="study-view" class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
 
@@ -534,26 +500,15 @@
         // ============================================================================
         const DEFAULT_ESV_TOKEN = '9126347c02671f424e9d59b15547184cbbf33ce7';
 
-        // Firebase config is loaded from localStorage so no API keys are exposed in Git
-        const DEFAULT_FIREBASE_BASE = {
+        // Optional Firebase Cloud Sync (shares your wesleyan-office project)
+        const FIREBASE_CONFIG = {
+            apiKey: "AIzaSyCOs1Axk70VO3T2I2CFxNK5tMRowdtSnHU",
             authDomain: "wesleyan-office.firebaseapp.com",
             projectId: "wesleyan-office",
             storageBucket: "wesleyan-office.firebasestorage.app",
             messagingSenderId: "713991130860",
             appId: "1:713991130860:web:b83f6247f5d0921a40dfc9"
         };
-
-        function getStoredFirebaseConfig() {
-            try {
-                const raw = localStorage.getItem('wesley_firebase_config');
-                if (!raw) return null;
-                const parsed = JSON.parse(raw);
-                if (parsed && parsed.apiKey) {
-                    return { ...DEFAULT_FIREBASE_BASE, ...parsed };
-                }
-            } catch (e) {}
-            return null;
-        }
 
         // 22 Curated Theological, Wesleyan & Inductive Study Tags
         const PRESET_TAGS = [
@@ -646,12 +601,7 @@
         function initFirebaseSync() {
             try {
                 if (typeof firebase === 'undefined') return;
-                const fbConfig = getStoredFirebaseConfig();
-                if (!fbConfig || !fbConfig.apiKey) {
-                    updateCloudSyncUI(false);
-                    return;
-                }
-                if (!firebase.apps.length) firebase.initializeApp(fbConfig);
+                if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
                 firebaseAuth = firebase.auth();
                 firebaseDb = firebase.firestore();
 
@@ -671,77 +621,21 @@
             }
         }
 
-        function openFirebaseModal() {
-            const modal = document.getElementById('firebase-modal');
-            const input = document.getElementById('firebase-config-input');
-            if (input) {
-                input.value = localStorage.getItem('wesley_firebase_config') || '';
-            }
-            if (modal) {
-                modal.classList.remove('hidden');
-                modal.classList.add('flex');
-            }
-        }
-
-        function closeFirebaseModal() {
-            const modal = document.getElementById('firebase-modal');
-            if (modal) {
-                modal.classList.add('hidden');
-                modal.classList.remove('flex');
-            }
-        }
-
-        function saveFirebaseConfig() {
-            const input = document.getElementById('firebase-config-input');
-            const raw = input ? input.value.trim() : '';
-            if (!raw) {
-                showToast('Paste your Firebase config JSON or API key');
-                return;
-            }
-            try {
-                let cfg = null;
-                if (raw.startsWith('{')) {
-                    cfg = JSON.parse(raw);
-                } else {
-                    cfg = { ...DEFAULT_FIREBASE_BASE, apiKey: raw };
-                }
-                if (!cfg.apiKey) throw new Error('Missing apiKey');
-                localStorage.setItem('wesley_firebase_config', JSON.stringify(cfg));
-                closeFirebaseModal();
-                showToast('Firebase config saved — reloading to connect...');
-                setTimeout(() => window.location.reload(), 600);
-            } catch (e) {
-                showToast('Invalid JSON format — check your Firebase config');
-            }
-        }
-
-        function clearFirebaseConfig() {
-            localStorage.removeItem('wesley_firebase_config');
-            closeFirebaseModal();
-            showToast('Cleared local Firebase config');
-            setTimeout(() => window.location.reload(), 600);
-        }
-
         function updateCloudSyncUI(syncing = false) {
             const dot = document.getElementById('cloud-sync-dot');
             const label = document.getElementById('cloud-sync-label');
             if (!dot || !label) return;
-            const hasConfig = Boolean(getStoredFirebaseConfig());
             if (currentCloudUser) {
                 const name = (currentCloudUser.displayName || currentCloudUser.email || 'Synced').split(' ')[0];
                 dot.className = syncing ? 'w-2 h-2 rounded-full bg-amber-400 animate-ping' : 'w-2 h-2 rounded-full bg-emerald-500';
                 label.textContent = syncing ? 'Syncing...' : name;
             } else {
-                dot.className = hasConfig ? 'w-2 h-2 rounded-full bg-stone-400' : 'w-2 h-2 rounded-full bg-amber-500/70';
-                label.textContent = hasConfig ? 'Sign In' : 'Setup Sync';
+                dot.className = 'w-2 h-2 rounded-full bg-stone-400';
+                label.textContent = 'Sign In';
             }
         }
 
         async function handleCloudSyncClick() {
-            if (!getStoredFirebaseConfig()) {
-                openFirebaseModal();
-                return;
-            }
             if (!firebaseAuth) {
                 showToast('Cloud sync requires an internet connection');
                 return;
@@ -1530,6 +1424,21 @@ User Study Note: ${noteText || '(No user note written yet; suggest tags based on
             renderPresetTagsPool();
             renderSelectedSources();
             renderSourceLibraryPool();
+        }
+
+        function resetComposer() {
+            state.editingNoteId = null;
+            state.selectedExcerpt = '';
+            state.highlightColor = 'amber';
+            state.selectedTags = [];
+
+            document.getElementById('composer-title').textContent = 'New Study Note';
+            document.getElementById('cancel-edit-btn').classList.add('hidden');
+            document.getElementById('anchored-quote-box').classList.add('hidden');
+            if (state.isPreviewMode) toggleNotePreview();
+            document.getElementById('note-editor').value = '';
+            renderSelectedTags();
+            renderPresetTagsPool();
         }
 
         function deleteNote(noteId) {
